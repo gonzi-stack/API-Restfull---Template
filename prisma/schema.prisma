@@ -1,0 +1,149 @@
+// Esquema básico de Prisma para MySQL/PostgreSQL
+// =============================================
+// Este archivo define el esquema de la base de datos para Prisma.
+// 
+// CONFIGURACIÓN:
+// 1. Configura DATABASE_URL en el archivo .env
+// 2. Ejecuta: npx prisma generate (para generar el cliente)
+// 3. Ejecuta: npx prisma migrate dev (para crear las tablas)
+//
+// Para MySQL use: provider = "mysql"
+// Para PostgreSQL use: provider = "postgresql"
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // Cambiar según la base de datos elegida
+  // provider = "mysql"
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =============================================
+// MODELO: User (Usuario)
+// =============================================
+model User {
+  id                     String    @id @default(uuid())
+  name                   String    @db.VarChar(100)
+  email                  String    @unique @db.VarChar(255)
+  password               String    @db.VarChar(255)
+  role                   UserRole  @default(USER)
+  status                 UserStatus @default(ACTIVE)
+  avatar                 String?   @db.VarChar(500)
+  emailVerified          Boolean   @default(false) @map("email_verified")
+  emailVerificationToken String?   @map("email_verification_token") @db.VarChar(255)
+  passwordResetToken     String?   @map("password_reset_token") @db.VarChar(255)
+  passwordResetExpires   DateTime? @map("password_reset_expires")
+  lastLoginAt            DateTime? @map("last_login_at")
+  metadata               Json?     @default("{}")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+
+  // Relaciones (ejemplo)
+  // posts    Post[]
+  // orders   Order[]
+  
+  // Eventos de webhook creados por este usuario
+  webhookEvents WebhookEvent[]
+
+  @@map("users")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+  MODERATOR
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+// =============================================
+// MODELO: WebhookEvent (Evento de Webhook)
+// =============================================
+model WebhookEvent {
+  id           String              @id @default(uuid())
+  source       WebhookSource
+  type         String              @db.VarChar(100)
+  eventId      String?             @unique @map("event_id") @db.VarChar(255)
+  payload      Json
+  headers      Json?               @default("{}")
+  status       WebhookEventStatus  @default(RECEIVED)
+  processedAt  DateTime?           @map("processed_at")
+  errorMessage String?             @map("error_message") @db.Text
+  attempts     Int                 @default(1)
+  metadata     Json?               @default("{}")
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
+
+  // Relación opcional con usuario
+  userId       String?             @map("user_id")
+  user         User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([source, type])
+  @@index([status, createdAt])
+  @@map("webhook_events")
+}
+
+enum WebhookSource {
+  STRIPE
+  MERCADOPAGO
+  PAGOS360
+  CUSTOM
+  GITHUB
+  SLACK
+}
+
+enum WebhookEventStatus {
+  RECEIVED
+  PROCESSING
+  PROCESSED
+  FAILED
+  IGNORED
+}
+
+// =============================================
+// MODELOS ADICIONALES (Ejemplos comentados)
+// =============================================
+
+// model Product {
+//   id          String   @id @default(uuid())
+//   name        String   @db.VarChar(255)
+//   description String?  @db.Text
+//   price       Decimal  @db.Decimal(10, 2)
+//   stock       Int      @default(0)
+//   status      String   @default("active") @db.VarChar(50)
+//   categoryId  String?  @map("category_id")
+//   createdAt   DateTime @default(now()) @map("created_at")
+//   updatedAt   DateTime @updatedAt @map("updated_at")
+//
+//   @@map("products")
+// }
+
+// model Order {
+//   id          String      @id @default(uuid())
+//   userId      String      @map("user_id")
+//   status      OrderStatus @default(PENDING)
+//   total       Decimal     @db.Decimal(10, 2)
+//   paymentId   String?     @map("payment_id")
+//   createdAt   DateTime    @default(now()) @map("created_at")
+//   updatedAt   DateTime    @updatedAt @map("updated_at")
+//
+//   user        User        @relation(fields: [userId], references: [id])
+//   items       OrderItem[]
+//
+//   @@map("orders")
+// }
+
+// enum OrderStatus {
+//   PENDING
+//   PAID
+//   SHIPPED
+//   DELIVERED
+//   CANCELLED
+// }

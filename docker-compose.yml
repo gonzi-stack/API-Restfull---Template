@@ -1,0 +1,188 @@
+# =============================================
+# Docker Compose para desarrollo local
+# =============================================
+# Uso:
+#   Iniciar: docker-compose up -d
+#   Detener: docker-compose down
+#   Ver logs: docker-compose logs -f
+#   Reconstruir: docker-compose up -d --build
+
+version: '3.8'
+
+services:
+  # =========================================
+  # API RESTful
+  # =========================================
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: api-restful
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      # Base de datos (descomentar según elección)
+      # - DATABASE_URL=mysql://root:password@mysql:3306/api_db
+      # - DATABASE_URL=postgresql://postgres:password@postgres:5432/api_db
+      # - MONGODB_URI=mongodb://mongo:27017/api_db
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      # - mysql
+      # - postgres
+      # - mongo
+      # - redis
+    networks:
+      - api-network
+    command: npm run dev
+
+  # =========================================
+  # MySQL Database
+  # Descomentar para usar MySQL
+  # =========================================
+  # mysql:
+  #   image: mysql:8.0
+  #   container_name: mysql-db
+  #   restart: unless-stopped
+  #   ports:
+  #     - "3306:3306"
+  #   environment:
+  #     MYSQL_ROOT_PASSWORD: password
+  #     MYSQL_DATABASE: api_db
+  #     MYSQL_USER: api_user
+  #     MYSQL_PASSWORD: api_password
+  #   volumes:
+  #     - mysql_data:/var/lib/mysql
+  #     - ./docker/mysql/init:/docker-entrypoint-initdb.d
+  #   networks:
+  #     - api-network
+  #   healthcheck:
+  #     test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+
+  # =========================================
+  # PostgreSQL Database
+  # Descomentar para usar PostgreSQL
+  # =========================================
+  # postgres:
+  #   image: postgres:15-alpine
+  #   container_name: postgres-db
+  #   restart: unless-stopped
+  #   ports:
+  #     - "5432:5432"
+  #   environment:
+  #     POSTGRES_USER: postgres
+  #     POSTGRES_PASSWORD: password
+  #     POSTGRES_DB: api_db
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #     - ./docker/postgres/init:/docker-entrypoint-initdb.d
+  #   networks:
+  #     - api-network
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U postgres"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+
+  # =========================================
+  # MongoDB
+  # Descomentar para usar MongoDB
+  # =========================================
+  # mongo:
+  #   image: mongo:7
+  #   container_name: mongo-db
+  #   restart: unless-stopped
+  #   ports:
+  #     - "27017:27017"
+  #   environment:
+  #     MONGO_INITDB_ROOT_USERNAME: root
+  #     MONGO_INITDB_ROOT_PASSWORD: password
+  #     MONGO_INITDB_DATABASE: api_db
+  #   volumes:
+  #     - mongo_data:/data/db
+  #     - ./docker/mongo/init:/docker-entrypoint-initdb.d
+  #   networks:
+  #     - api-network
+  #   healthcheck:
+  #     test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+
+  # =========================================
+  # Redis (para cache/sesiones)
+  # Descomentar para usar Redis
+  # =========================================
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: redis-cache
+  #   restart: unless-stopped
+  #   ports:
+  #     - "6379:6379"
+  #   volumes:
+  #     - redis_data:/data
+  #   networks:
+  #     - api-network
+  #   healthcheck:
+  #     test: ["CMD", "redis-cli", "ping"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+
+  # =========================================
+  # Adminer (GUI para bases de datos SQL)
+  # Descomentar para usar
+  # =========================================
+  # adminer:
+  #   image: adminer:latest
+  #   container_name: adminer
+  #   restart: unless-stopped
+  #   ports:
+  #     - "8080:8080"
+  #   networks:
+  #     - api-network
+  #   depends_on:
+  #     - mysql
+  #     # - postgres
+
+  # =========================================
+  # Mongo Express (GUI para MongoDB)
+  # Descomentar para usar
+  # =========================================
+  # mongo-express:
+  #   image: mongo-express:latest
+  #   container_name: mongo-express
+  #   restart: unless-stopped
+  #   ports:
+  #     - "8081:8081"
+  #   environment:
+  #     ME_CONFIG_MONGODB_ADMINUSERNAME: root
+  #     ME_CONFIG_MONGODB_ADMINPASSWORD: password
+  #     ME_CONFIG_MONGODB_URL: mongodb://root:password@mongo:27017/
+  #   networks:
+  #     - api-network
+  #   depends_on:
+  #     - mongo
+
+# =========================================
+# Volúmenes
+# =========================================
+volumes:
+  mysql_data:
+  postgres_data:
+  mongo_data:
+  redis_data:
+
+# =========================================
+# Redes
+# =========================================
+networks:
+  api-network:
+    driver: bridge
